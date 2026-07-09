@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>すログ — 収支 & 子役カウンター</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0a0c;
+    --bg-2:#0f0e11;
+    --panel:#17161a;
+    --panel-2:#1e1d22;
+    --panel-3:#252329;
+    --border:#2c2a31;
+    --border-soft:#221f26;
+    --gold:#d4af37;
+    --gold-soft:#a4863a;
+    --gold-dim:#5f4f28;
+    --red:#e0453c;
+    --red-dim:#5a2320;
+    --green:#37c281;
+    --green-dim:#173a2c;
+    --text:#ece7dc;
+    --text-dim:#948d84;
+    --text-faint:#5c574f;
+    --lcd-bg:#0d1210;
+    --shadow: 0 10px 30px rgba(0,0,0,0.5);
+    --radius: 10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 15% -10%, #1b1710 0%, transparent 60%),
+      radial-gradient(1000px 500px at 110% 10%, #14181a 0%, transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .num, .lcd-num{ font-family:'Rajdhani',sans-serif; }
+
+  ::selection{ background:var(--gold-dim); color:#fff; }
+
+  /* ---------- header / cabinet ---------- */
+  .cabinet-header{
+    position:sticky; top:0; z-index:30;
+    background:linear-gradient(180deg, #131217 0%, #0d0c0f 100%);
+    border-bottom:1px solid var(--border);
+    box-shadow: var(--shadow);
+    padding: 14px 18px 0 18px;
+  }
+  .brand-row{
+    display:flex; align-items:center; justify-content:space-between;
+    max-width:980px; margin:0 auto 12px auto;
+  }
+  .brand{
+    display:flex; align-items:center; gap:10px;
+  }
+  .brand .mark{
+    width:30px;height:30px;border-radius:7px;
+    background:linear-gradient(135deg,var(--gold) 0%, #8a6d1f 100%);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Rajdhani',sans-serif; font-weight:700; color:#0b0a08; font-size:16px;
+    box-shadow:0 0 14px rgba(212,175,55,0.35), inset 0 1px 0 rgba(255,255,255,0.4);
+    flex-shrink:0;
+  }
+  .brand h1{
+    font-size:15px; letter-spacing:2.5px; margin:0; font-weight:700;
+    color:var(--text); text-transform:uppercase;
+  }
+  .brand small{
+    display:block; font-size:10px; letter-spacing:1.5px; color:var(--text-faint); font-weight:400; margin-top:1px;
+  }
+  .settings-btn{
+    width:34px;height:34px;border-radius:8px;border:1px solid var(--border);
+    background:var(--panel); color:var(--text-dim); cursor:pointer;
+    display:flex;align-items:center;justify-content:center; font-size:16px;
+    transition:all .15s;
+  }
+  .settings-btn:hover{ color:var(--gold); border-color:var(--gold-dim); }
+
+  .tabs{
+    max-width:980px; margin:0 auto; display:flex; gap:4px;
+  }
+  .tab-btn{
+    flex:1; padding:11px 4px 12px 4px; background:transparent; border:none;
+    color:var(--text-faint); font-family:'Zen Kaku Gothic New',sans-serif; font-weight:700;
+    font-size:12.5px; letter-spacing:0.3px; cursor:pointer; position:relative;
+    border-bottom:2px solid transparent; transition:color .15s; white-space:nowrap;
+  }
+  .tab-btn.active{ color:var(--gold); border-bottom-color:var(--gold); }
+  .tab-btn:not(.active):hover{ color:var(--text-dim); }
+
+  main{ max-width:980px; margin:0 auto; padding:18px 14px 60px 14px; }
+  .tab-panel{ display:none; }
+  .tab-panel.active{ display:block; animation:fadein .2s ease; }
+  @keyframes fadein{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }
+
+  /* ---------- calendar ---------- */
+  .cal-toolbar{
+    display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;
+  }
+  .month-nav{ display:flex; align-items:center; gap:10px; }
+  .nav-btn{
+    width:32px;height:32px;border-radius:8px; border:1px solid var(--border); background:var(--panel);
+    color:var(--gold); cursor:pointer; font-size:15px; display:flex;align-items:center;justify-content:center;
+  }
+  .nav-btn:hover{ background:var(--panel-2); }
+  .month-label{ font-family:'Rajdhani',sans-serif; font-weight:700; font-size:20px; letter-spacing:1px; min-width:120px; text-align:center; }
+  .today-btn{
+    padding:7px 12px; border-radius:8px; border:1px solid var(--border); background:var(--panel);
+    color:var(--text-dim); font-size:12px; cursor:pointer;
+  }
+  .today-btn:hover{ color:var(--text); }
+
+  .cal-grid{
+    display:grid; grid-template-columns:repeat(7,1fr) 1fr; gap:5px;
+    background:var(--border-soft); padding:1px; border-radius:var(--radius); overflow:hidden;
+  }
+  .cal-head{
+    text-align:center; font-size:11px; letter-spacing:1px; color:var(--text-faint); padding:6px 0; font-weight:700;
+    background:var(--bg-2);
+  }
+  .cal-head.week-col{ color:var(--gold-soft); }
+  .cal-cell{
+    background:var(--panel); min-height:66px; border-radius:6px; padding:6px 6px 5px 7px;
+    cursor:pointer; position:relative; transition:background .12s;
+    display:flex; flex-direction:column; justify-content:flex-start;
+  }
+  .cal-cell:hover{ background:var(--panel-2); }
+  .cal-cell.outside{ opacity:0.28; cursor:default; }
+  .cal-cell.outside:hover{ background:var(--panel); }
+  .cal-cell.today{ box-shadow: inset 0 0 0 1.5px var(--gold-dim); }
+  .cal-date{ font-family:'Rajdhani',sans-serif; font-size:13px; font-weight:600; color:var(--text-dim); }
+  .cal-cell.today .cal-date{ color:var(--gold); }
+  .cal-profit{
+    margin-top:auto; font-family:'Rajdhani',sans-serif; font-weight:700; font-size:13.5px;
+  }
+  .cal-profit.pos{ color:var(--green); }
+  .cal-profit.neg{ color:var(--red); }
+  .cal-dot{ position:absolute; top:6px; right:7px; width:5px;height:5px;border-radius:50%; background:var(--gold-dim); }
+  .week-cell{
+    background:var(--bg-2); border-radius:6px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    font-family:'Rajdhani',sans-serif;
+  }
+  .week-cell .lbl{ font-size:9px; color:var(--text-faint); letter-spacing:1px; }
+  .week-cell .val{ font-size:14px; font-weight:700; }
+  .week-cell .val.pos{ color:var(--green); }
+  .week-cell .val.neg{ color:var(--red); }
+  .week-cell .val.zero{ color:var(--text-faint); }
+
+  .summary-row{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:16px;
+  }
+  .stat-card{
+    background:var(--panel); border:1px solid var(--border); border-radius:var(--radius);
+    padding:12px 14px;
+  }
+  .stat-card .lbl{ font-size:10.5px; color:var(--text-faint); letter-spacing:1px; margin-bottom:6px; }
+  .stat-card .val{ font-family:'Rajdhani',sans-serif; font-size:22px; font-weight:700; }
+  .stat-card .val.pos{ color:var(--green); }
+  .stat-card .val.neg{ color:var(--red); }
+
+  @media (max-width:640px){
+    .summary-row{ grid-template-columns:repeat(2,1fr); }
+    .cal-grid{ grid-template-columns:repeat(7,1fr); }
+    .week-col, .week-cell{ display:none; }
+  }
+
+  /* ---------- modal ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(4,4,6,0.72); backdrop-filter:blur(2px);
+    display:none; align-items:flex-end; justify-content:center; z-index:100;
+  }
+  .overlay.show{ display:flex; }
+  @media (min-width:640px){ .overlay{ align-items:center; } }
+  .modal{
+    background:var(--panel); width:100%; max-width:560px; max-height:88vh; overflow-y:auto;
+    border-radius:16px 16px 0 0; border:1px solid var(--border); border-bottom:none;
+    box-shadow:var(--shadow); padding:18px 18px 24px 18px;
+    animation:slideup .18s ease;
+  }
+  @media (min-width:640px){ .modal{ border-radius:16px; border-bottom:1px solid var(--border); } }
+  @keyframes slideup{ from{ transform:translateY(30px); opacity:0.5; } to{ transform:translateY(0); opacity:1; } }
+  .modal-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+  .modal-head h2{ font-size:15px; font-weight:700; letter-spacing:1px; margin:0; }
+  .modal-head .date-sub{ font-size:11px; color:var(--text-faint); margin-top:2px; }
+  .close-x{
+    width:30px;height:30px; border-radius:8px; border:1px solid var(--border); background:var(--panel-2);
+    color:var(--text-dim); cursor:pointer; font-size:15px;
+  }
+  .close-x:hover{ color:var(--text); }
+
+  .unit-card{
+    background:var(--panel-2); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:10px;
+  }
+  .unit-top{ display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .unit-top input[type=text]{ flex:1; }
+  .name-wrap{ position:relative; flex:1; min-width:0; }
+  .suggest-list{
+    position:absolute; top:100%; left:0; right:0; margin-top:4px; z-index:25;
+    background:var(--panel-3); border:1px solid var(--border); border-radius:9px;
+    max-height:190px; overflow-y:auto; box-shadow:var(--shadow); display:none;
+  }
+  .suggest-list.show{ display:block; }
+  .suggest-item{
+    padding:8px 11px; font-size:13px; color:var(--text); cursor:pointer;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    border-bottom:1px solid var(--border-soft);
+  }
+  .suggest-item:last-child{ border-bottom:none; }
+  .suggest-item:hover{ background:var(--panel-2); }
+  .suggest-item .s-name{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .suggest-item .s-cnt{ font-size:10.5px; color:var(--text-faint); flex-shrink:0; font-family:'Rajdhani',sans-serif; }
+  .del-btn{
+    width:28px;height:28px; border-radius:7px; border:1px solid var(--border); background:transparent;
+    color:var(--text-faint); cursor:pointer; font-size:14px; flex-shrink:0;
+  }
+  .del-btn:hover{ color:var(--red); border-color:var(--red-dim); }
+
+  .money-row{ display:flex; gap:8px; margin-bottom:8px; }
+  .money-row:last-child{ margin-bottom:0; }
+  .money-label{
+    width:52px; flex-shrink:0; font-size:11.5px; color:var(--text-dim); display:flex; align-items:center; padding-top:1px;
+  }
+  .mode-toggle{ display:flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; flex-shrink:0; }
+  .mode-toggle button{
+    padding:7px 9px; background:var(--panel); border:none; color:var(--text-faint); font-size:11.5px; cursor:pointer;
+  }
+  .mode-toggle button.active{ background:var(--gold-dim); color:#fff; }
+  .money-row input[type=number]{ flex:1; min-width:0; }
+
+  input[type=text], input[type=number]{
+    background:var(--bg-2); border:1px solid var(--border); border-radius:8px; color:var(--text);
+    padding:8px 10px; font-family:'Zen Kaku Gothic New',sans-serif; font-size:13.5px; width:100%;
+  }
+  input[type=number]{ font-family:'Rajdhani',sans-serif; font-weight:600; }
+  input:focus{ outline:none; border-color:var(--gold-dim); }
+
+  .add-unit-btn{
+    width:100%; padding:10px; border-radius:10px; border:1px dashed var(--border); background:transparent;
+    color:var(--text-dim); cursor:pointer; font-size:13px; margin-bottom:14px;
+  }
+  .add-unit-btn:hover{ color:var(--gold); border-color:var(--gold-dim); }
+
+  .memo-area{
+    width:100%; min-height:64px; background:var(--bg-2); border:1px solid var(--border); border-radius:8px;
+    color:var(--text); padding:9px 10px; font-family:'Zen Kaku Gothic New',sans-serif; font-size:13px; resize:vertical;
+  }
+  .memo-area:focus{ outline:none; border-color:var(--gold-dim); }
+  .field-lbl{ font-size:11px; color:var(--text-faint); letter-spacing:1px; margin:14px 0 6px 0; }
+
+  .day-total-bar{
+    display:flex; align-items:center; justify-content:space-between; margin-top:16px; padding-top:14px;
+    border-top:1px solid var(--border);
+  }
+  .day-total-bar .lbl{ font-size:12px; color:var(--text-dim); }
+  .day-total-bar .val{ font-family:'Rajdhani',sans-serif; font-size:26px; font-weight:700; }
+  .save-flag{ font-size:10.5px; color:var(--green); opacity:0; transition:opacity .3s; }
+  .save-flag.show{ opacity:1; }
+
+  /* ---------- buttons generic ---------- */
+  .btn{
+    padding:10px 16px; border-radius:9px; border:1px solid var(--border); background:var(--panel-2);
+    color:var(--text); font-size:13px; cursor:pointer; font-weight:500;
+  }
+  .btn:hover{ background:var(--panel-3); }
+  .btn.gold{ background:linear-gradient(135deg,var(--gold),#a4863a); color:#0b0a08; border:none; font-weight:700; }
+  .btn.gold:hover{ filter:brightness(1.08); }
+  .btn.danger{ color:var(--red); }
+  .btn.danger:hover{ background:rgba(224,69,60,0.1); border-color:var(--red-dim); }
+  .btn.full{ width:100%; }
+  .btn-row{ display:flex; gap:8px; margin-top:16px; }
+
+  /* ---------- counter tab ---------- */
+  .session-bar{
+    display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:18px;
+  }
+  .session-field{
+    background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:10px 12px;
+  }
+  .session-field .lbl{ font-size:10.5px; color:var(--text-faint); letter-spacing:0.5px; margin-bottom:5px; }
+  .session-field input{ background:transparent; border:none; padding:0; font-size:20px; }
+  .session-field.readout .val{ font-family:'Rajdhani',sans-serif; font-size:20px; font-weight:700; color:var(--gold); }
+
+  .roles-grid{ display:grid; grid-template-columns:1fr; gap:12px; }
+  @media (min-width:560px){ .roles-grid{ grid-template-columns:1fr 1fr; } }
+
+  .role-card{
+    background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:14px;
+    position:relative; overflow:hidden;
+  }
+  .role-card::before{
+    content:''; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--role-color,#d4af37);
+  }
+  .role-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .role-name{ font-weight:700; font-size:14.5px; display:flex; align-items:center; gap:7px; }
+  .role-name .dot{ width:9px;height:9px;border-radius:50%; background:var(--role-color,#d4af37); box-shadow:0 0 8px var(--role-color,#d4af37); }
+  .role-actions{ display:flex; align-items:center; gap:8px; }
+  .role-actions .del-btn{ width:24px;height:24px; font-size:12px; }
+
+  .lcd-display{
+    background:var(--lcd-bg); border-radius:9px; border:1px solid #1c2621; padding:14px 10px;
+    text-align:center; cursor:pointer; user-select:none; transition:transform .07s, box-shadow .15s;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.5);
+  }
+  .lcd-display:active{ transform:scale(0.97); }
+  .lcd-display.dec-mode{ box-shadow: inset 0 2px 6px rgba(0,0,0,0.5), 0 0 0 1.5px var(--red-dim); }
+  .lcd-num{
+    font-size:34px; font-weight:700; color:var(--role-color,#d4af37);
+    text-shadow:0 0 12px var(--role-color,#d4af37);
+    letter-spacing:1px;
+  }
+  .lcd-caption{ font-size:9.5px; color:var(--text-faint); letter-spacing:1.5px; margin-top:2px; }
+
+  .role-foot{ display:flex; align-items:center; justify-content:space-between; margin-top:10px; }
+  .dec-toggle{ display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--text-dim); cursor:pointer; }
+  .dec-toggle input{ accent-color:var(--red); width:14px; height:14px; }
+  .prob-tag{
+    font-family:'Rajdhani',sans-serif; font-weight:700; font-size:15px; color:var(--gold);
+    background:rgba(212,175,55,0.08); padding:3px 9px; border-radius:6px; border:1px solid var(--gold-dim);
+  }
+
+  .add-role-card{
+    border:1.5px dashed var(--border); border-radius:14px; display:flex; align-items:center; justify-content:center;
+    min-height:140px; cursor:pointer; color:var(--text-faint); font-size:13px; flex-direction:column; gap:6px;
+  }
+  .add-role-card:hover{ color:var(--gold); border-color:var(--gold-dim); }
+  .add-role-card .plus{ font-size:26px; font-family:'Rajdhani',sans-serif; }
+
+  .swatches{ display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 4px 0; }
+  .swatch{
+    width:28px;height:28px;border-radius:50%; cursor:pointer; border:2px solid transparent; transition:border-color .1s;
+  }
+  .swatch.selected{ border-color:#fff; }
+
+  .empty-note{ text-align:center; color:var(--text-faint); font-size:12.5px; padding:30px 10px; grid-column:1/-1; }
+
+  /* ---------- yearly summary ---------- */
+  .filter-chips{ display:flex; gap:8px; margin:16px 0 12px 0; flex-wrap:wrap; }
+  .chip{
+    padding:7px 15px; border-radius:20px; border:1px solid var(--border); background:var(--panel);
+    color:var(--text-dim); font-size:12.5px; cursor:pointer; font-weight:500;
+  }
+  .chip:hover{ color:var(--text); }
+  .chip.active{ background:var(--gold-dim); color:#fff; border-color:var(--gold-dim); }
+  .chip[data-filter="plus"].active{ background:var(--green-dim); border-color:var(--green); color:var(--green); }
+  .chip[data-filter="minus"].active{ background:var(--red-dim); border-color:var(--red); color:var(--red); }
+
+  .rank-row{
+    display:flex; align-items:center; gap:12px; background:var(--panel); border:1px solid var(--border);
+    border-radius:12px; padding:11px 14px; margin-bottom:8px;
+  }
+  .rank-badge{
+    width:26px;height:26px;border-radius:50%; background:var(--panel-2); border:1px solid var(--border);
+    display:flex;align-items:center;justify-content:center; font-family:'Rajdhani',sans-serif; font-weight:700;
+    font-size:12.5px; color:var(--gold); flex-shrink:0;
+  }
+  .rank-info{ flex:1; min-width:0; }
+  .rank-name{ font-weight:700; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rank-sub{ font-size:11px; color:var(--text-faint); margin-top:2px; }
+  .rank-right{ text-align:right; flex-shrink:0; }
+  .rank-net{ font-size:16.5px; font-weight:700; }
+  .rank-avg{ font-size:10.5px; color:var(--text-faint); margin-top:2px; white-space:nowrap; }
+
+  .settings-grid{ display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; margin:10px 0 4px 0; }
+  .settings-grid .eq-lbl{ text-align:center; color:var(--text-faint); font-size:13px; }
+  .rate-note{ font-size:11px; color:var(--text-faint); margin-top:10px; line-height:1.6; }
+
+  ::-webkit-scrollbar{ width:8px; height:8px; }
+  ::-webkit-scrollbar-thumb{ background:var(--panel-3); border-radius:4px; }
+  ::-webkit-scrollbar-track{ background:transparent; }
+</style>
+</head>
+<body>
+
+<div class="cabinet-header">
+  <div class="brand-row">
+    <div class="brand">
+      <div class="mark">S</div>
+      <div>
+        <h1>SLOT LOG</h1>
+        <small>収支管理 &amp; 子役カウンター</small>
+      </div>
+    </div>
+    <button class="settings-btn" id="openSettings" title="換算レート設定">⚙</button>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="calendar">収支カレンダー</button>
+    <button class="tab-btn" data-tab="yearly">年間サマリ</button>
+    <button class="tab-btn" data-tab="counter">子役カウンター</button>
+  </div>
+</div>
+
+<main>
+  <!-- ===================== CALENDAR TAB ===================== -->
+  <section class="tab-panel active" id="tab-calendar">
+    <div class="cal-toolbar">
+      <div class="month-nav">
+        <button class="nav-btn" id="prevMonth">‹</button>
+        <div class="month-label" id="monthLabel">2026年 7月</div>
+        <button class="nav-btn" id="nextMonth">›</button>
+      </div>
+      <button class="today-btn" id="gotoToday">今月</button>
+    </div>
+
+    <div class="cal-grid" id="calHeadRow"></div>
+    <div style="height:5px"></div>
+    <div class="cal-grid" id="calBody"></div>
+
+    <div class="summary-row" id="summaryRow"></div>
+  </section>
+
+  <!-- ===================== YEARLY SUMMARY TAB ===================== -->
+  <section class="tab-panel" id="tab-yearly">
+    <div class="cal-toolbar">
+      <div class="month-nav">
+        <button class="nav-btn" id="prevYear">‹</button>
+        <div class="month-label" id="yearLabel">2026年</div>
+        <button class="nav-btn" id="nextYear">›</button>
+      </div>
+      <button class="today-btn" id="gotoThisYear">今年</button>
+    </div>
+
+    <div class="summary-row" id="yearlyStatsRow"></div>
+
+    <div class="filter-chips" id="filterChips">
+      <button class="chip active" data-filter="all">すべて</button>
+      <button class="chip" data-filter="plus">プラス機種</button>
+      <button class="chip" data-filter="minus">マイナス機種</button>
+    </div>
+
+    <div id="machineRankList"></div>
+  </section>
+
+  <!-- ===================== COUNTER TAB ===================== -->
+  <section class="tab-panel" id="tab-counter">
+    <div class="session-bar">
+      <div class="session-field">
+        <div class="lbl">開始ゲーム数</div>
+        <input type="number" id="startGame" placeholder="0">
+      </div>
+      <div class="session-field">
+        <div class="lbl">確認ゲーム数</div>
+        <input type="number" id="endGame" placeholder="0">
+      </div>
+      <div class="session-field readout">
+        <div class="lbl">消化ゲーム数</div>
+        <div class="val" id="diffGame">0</div>
+      </div>
+    </div>
+
+    <div class="roles-grid" id="rolesGrid"></div>
+
+    <div class="btn-row">
+      <button class="btn" id="resetCounts">カウントをリセット</button>
+      <button class="btn danger" id="resetSession">セッションを新規開始</button>
+    </div>
+  </section>
+</main>
+
+<!-- ===================== DAY DETAIL MODAL ===================== -->
+<div class="overlay" id="dayOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h2>台の収支を記録</h2>
+        <div class="date-sub" id="dayDateLabel">—</div>
+      </div>
+      <button class="close-x" id="closeDayModal">✕</button>
+    </div>
+
+    <div id="unitsList"></div>
+    <button class="add-unit-btn" id="addUnitBtn">＋ 台を追加</button>
+
+    <div class="field-lbl">メモ</div>
+    <textarea class="memo-area" id="dayMemo" placeholder="立ち回りメモ、感想など…"></textarea>
+
+    <div class="day-total-bar">
+      <div>
+        <div class="lbl">この日の収支</div>
+        <span class="save-flag" id="saveFlag">保存済み</span>
+      </div>
+      <div class="val" id="dayTotalVal">±0</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== ADD ROLE MODAL ===================== -->
+<div class="overlay" id="roleOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>子役を追加</h2>
+      <button class="close-x" id="closeRoleModal">✕</button>
+    </div>
+    <div class="field-lbl" style="margin-top:0;">名前</div>
+    <input type="text" id="roleNameInput" placeholder="例: チェリー、スイカ、ボーナス…">
+    <div class="field-lbl">色</div>
+    <div class="swatches" id="swatchRow"></div>
+    <div class="btn-row">
+      <button class="btn full gold" id="confirmAddRole">追加する</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== SETTINGS MODAL ===================== -->
+<div class="overlay" id="settingsOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>枚数 ⇔ 円 換算レート</h2>
+      <button class="close-x" id="closeSettingsModal">✕</button>
+    </div>
+    <div class="settings-grid">
+      <input type="number" id="rateMai" placeholder="50">
+      <div class="eq-lbl">枚 ＝</div>
+      <input type="number" id="rateYen" placeholder="1000">
+    </div>
+    <div class="rate-note">枚数で入力した投資・回収額は、このレートで自動的に円に換算されます。（例: 50枚＝1000円）</div>
+    <div class="btn-row">
+      <button class="btn full gold" id="saveSettingsBtn">保存する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- storage helpers (localStorage) ---------------- */
+  const STORAGE_PREFIX = "slotlog:";
+  async function loadJSON(key, fallback){
+    try{
+      const raw = localStorage.getItem(STORAGE_PREFIX + key);
+      if(raw !== null) return JSON.parse(raw);
+      return fallback;
+    }catch(e){ console.error("storage load failed", key, e); return fallback; }
+  }
+  async function saveJSON(key, value){
+    try{ localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(value)); }
+    catch(e){ console.error("storage save failed", key, e); }
+  }
+
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+  /* ---------------- state ---------------- */
+  let settings = { mai:50, yen:1000 };
+  let records = {};        // { "YYYY-MM-DD": { memo:"", units:[{id,name,investMode,investVal,recoverMode,recoverVal}] } }
+  let counter = {
+    roles: [],              // [{id,name,color}]
+    decrement: {},          // { roleId: bool }
+    session: { start:"", end:"", counts:{} }
+  };
+
+  let viewYear, viewMonth;  // 0-indexed month
+  let activeDate = null;    // "YYYY-MM-DD" currently open in day modal
+  let saveTimer = null;
+  let yearlyView;           // year shown in yearly summary tab
+  let yearlyFilter = "all"; // "all" | "plus" | "minus"
+  let yearlyDataCache = null;
+
+  const PALETTE = ["#d4af37","#e0453c","#37c281","#4fa3e0","#b06fe0","#e08a3c","#4fd0d0","#e05c9e","#9dd44f","#f0f0f0"];
+
+  /* ---------------- date utils ---------------- */
+  function pad(n){ return n<10 ? "0"+n : ""+n; }
+  function ymd(y,m,d){ return y+"-"+pad(m+1)+"-"+pad(d); }
+  function todayStr(){ const t=new Date(); return ymd(t.getFullYear(), t.getMonth(), t.getDate()); }
+
+  function toYen(mode, val){
+    val = Number(val) || 0;
+    if(mode === "yen") return val;
+    const mai = Number(settings.mai) || 50;
+    const yen = Number(settings.yen) || 1000;
+    if(mai === 0) return 0;
+    return val * (yen / mai);
+  }
+  function convertValue(fromMode, toMode, val){
+    val = Number(val) || 0;
+    if(fromMode === toMode) return val;
+    const mai = Number(settings.mai) || 50;
+    const yen = Number(settings.yen) || 1000;
+    if(fromMode === "yen" && toMode === "mai"){
+      return yen === 0 ? 0 : Math.round(val / yen * mai);
+    }
+    if(fromMode === "mai" && toMode === "yen"){
+      return mai === 0 ? 0 : Math.round(val / mai * yen);
+    }
+    return val;
+  }
+  function fmtYen(n){
+    const r = Math.round(n);
+    const sign = r > 0 ? "+" : (r < 0 ? "" : "±");
+    return sign + r.toLocaleString("ja-JP") + "円";
+  }
+  function dayNetYen(dateStr){
+    const rec = records[dateStr];
+    if(!rec || !rec.units || rec.units.length === 0) return 0;
+    let sum = 0;
+    rec.units.forEach(u=>{
+      sum += toYen(u.recoverMode, u.recoverVal) - toYen(u.investMode, u.investVal);
+    });
+    return sum;
+  }
+
+  /* ================= CALENDAR RENDERING ================= */
+  const WEEKDAYS = ["日","月","火","水","木","金","土"];
+
+  function renderCalHead(){
+    const head = document.getElementById("calHeadRow");
+    head.innerHTML = "";
+    WEEKDAYS.forEach(w=>{
+      const el = document.createElement("div");
+      el.className = "cal-head";
+      el.textContent = w;
+      head.appendChild(el);
+    });
+    const wk = document.createElement("div");
+    wk.className = "cal-head week-col";
+    wk.textContent = "週計";
+    head.appendChild(wk);
+  }
+
+  function renderMonthLabel(){
+    document.getElementById("monthLabel").textContent = viewYear + "年 " + (viewMonth+1) + "月";
+  }
+
+  function renderCalBody(){
+    const body = document.getElementById("calBody");
+    body.innerHTML = "";
+
+    const firstDow = new Date(viewYear, viewMonth, 1).getDay();
+    const daysInMonth = new Date(viewYear, viewMonth+1, 0).getDate();
+    const daysInPrevMonth = new Date(viewYear, viewMonth, 0).getDate();
+    const today = todayStr();
+
+    let cells = []; // {y,m,d,outside}
+    for(let i=0;i<firstDow;i++){
+      const d = daysInPrevMonth - firstDow + 1 + i;
+      const m = viewMonth === 0 ? 11 : viewMonth-1;
+      const y = viewMonth === 0 ? viewYear-1 : viewYear;
+      cells.push({y,m,d,outside:true});
+    }
+    for(let d=1; d<=daysInMonth; d++){
+      cells.push({y:viewYear, m:viewMonth, d, outside:false});
+    }
+    let trail = 1;
+    while(cells.length % 7 !== 0){
+      const m = viewMonth === 11 ? 0 : viewMonth+1;
+      const y = viewMonth === 11 ? viewYear+1 : viewYear;
+      cells.push({y,m,d:trail,outside:true});
+      trail++;
+    }
+
+    // render in rows of 7 + week total col
+    for(let r=0; r<cells.length/7; r++){
+      const rowCells = cells.slice(r*7, r*7+7);
+      let weekSum = 0, weekHasData = false;
+      rowCells.forEach(c=>{
+        const dateStr = ymd(c.y, c.m, c.d);
+        const cellEl = document.createElement("div");
+        cellEl.className = "cal-cell" + (c.outside ? " outside" : "") + (!c.outside && dateStr===today ? " today" : "");
+        const dnum = document.createElement("div");
+        dnum.className = "cal-date";
+        dnum.textContent = c.d;
+        cellEl.appendChild(dnum);
+
+        const rec = records[dateStr];
+        const hasUnits = rec && rec.units && rec.units.length>0;
+        const hasMemo = rec && rec.memo && rec.memo.trim().length>0;
+
+        if(!c.outside && (hasUnits || hasMemo)){
+          if(hasUnits){
+            const net = dayNetYen(dateStr);
+            const p = document.createElement("div");
+            p.className = "cal-profit " + (net>0?"pos":(net<0?"neg":""));
+            p.textContent = (net===0? "±0" : (net>0?"+":"") + Math.round(net).toLocaleString("ja-JP"));
+            cellEl.appendChild(p);
+            weekSum += net; weekHasData = true;
+          }
+          if(hasMemo){
+            const dot = document.createElement("div");
+            dot.className = "cal-dot";
+            cellEl.appendChild(dot);
+          }
+        }
+
+        if(!c.outside){
+          cellEl.addEventListener("click", ()=> openDayModal(dateStr));
+        }
+        body.appendChild(cellEl);
+      });
+      const wkCell = document.createElement("div");
+      wkCell.className = "week-cell";
+      const lbl = document.createElement("div"); lbl.className="lbl"; lbl.textContent="週計";
+      const val = document.createElement("div"); val.className="val num "+(weekHasData ? (weekSum>0?"pos":(weekSum<0?"neg":"zero")) : "zero");
+      val.textContent = weekHasData ? ((weekSum>=0?"+":"") + Math.round(weekSum).toLocaleString("ja-JP")) : "—";
+      wkCell.appendChild(lbl); wkCell.appendChild(val);
+      body.appendChild(wkCell);
+    }
+  }
+
+  function renderSummary(){
+    const row = document.getElementById("summaryRow");
+    row.innerHTML = "";
+    const daysInMonth = new Date(viewYear, viewMonth+1, 0).getDate();
+    let total = 0, playDays = 0, best = null, worst = null;
+    for(let d=1; d<=daysInMonth; d++){
+      const dateStr = ymd(viewYear, viewMonth, d);
+      const rec = records[dateStr];
+      if(rec && rec.units && rec.units.length>0){
+        const net = dayNetYen(dateStr);
+        total += net; playDays++;
+        if(best===null || net>best) best = net;
+        if(worst===null || net<worst) worst = net;
+      }
+    }
+    const avg = playDays>0 ? total/playDays : 0;
+    const cards = [
+      {lbl:"月間収支", val: fmtYen(total), cls: total>0?"pos":(total<0?"neg":"")},
+      {lbl:"稼働日数", val: playDays + " 日", cls:""},
+      {lbl:"平均収支/日", val: playDays>0 ? fmtYen(avg) : "—", cls: playDays>0 ? (avg>0?"pos":(avg<0?"neg":"")) : ""},
+      {lbl:"ベスト / ワースト", val: playDays>0 ? (fmtYen(best)+" / "+fmtYen(worst)) : "—", cls:""},
+    ];
+    cards.forEach(c=>{
+      const el = document.createElement("div");
+      el.className = "stat-card";
+      el.innerHTML = '<div class="lbl">'+c.lbl+'</div><div class="val num '+c.cls+'">'+c.val+'</div>';
+      row.appendChild(el);
+    });
+  }
+
+  function renderCalendarAll(){
+    renderMonthLabel();
+    renderCalBody();
+    renderSummary();
+  }
+
+  /* ================= YEARLY SUMMARY ================= */
+  function computeYearlyData(year){
+    const machines = {};   // name -> {invest, recover, count}
+    const monthNet = new Array(12).fill(0);
+    let total = 0, playDays = 0;
+    const prefix = year + "-";
+    Object.keys(records).forEach(dateStr=>{
+      if(!dateStr.startsWith(prefix)) return;
+      const rec = records[dateStr];
+      if(!rec.units || rec.units.length===0) return;
+      playDays++;
+      const monthIdx = Number(dateStr.split("-")[1]) - 1;
+      rec.units.forEach(u=>{
+        const key = (u.name && u.name.trim()) ? u.name.trim() : "（名称未設定）";
+        if(!machines[key]) machines[key] = { invest:0, recover:0, count:0 };
+        const inv = toYen(u.investMode, u.investVal);
+        const rcv = toYen(u.recoverMode, u.recoverVal);
+        machines[key].invest += inv;
+        machines[key].recover += rcv;
+        machines[key].count += 1;
+        const net = rcv - inv;
+        total += net;
+        monthNet[monthIdx] += net;
+      });
+    });
+    return { machines, total, playDays, monthNet };
+  }
+
+  function renderYearlyStats(){
+    document.getElementById("yearLabel").textContent = yearlyView + "年";
+    const data = computeYearlyData(yearlyView);
+    yearlyDataCache = data;
+
+    let bestMonth = null, worstMonth = null;
+    data.monthNet.forEach((v,i)=>{
+      if(v === 0) return;
+      if(bestMonth === null || v > data.monthNet[bestMonth]) bestMonth = i;
+      if(worstMonth === null || v < data.monthNet[worstMonth]) worstMonth = i;
+    });
+
+    const row = document.getElementById("yearlyStatsRow");
+    row.innerHTML = "";
+    const cards = [
+      { lbl:"年間収支", val: fmtYen(data.total), cls: data.total>0?"pos":(data.total<0?"neg":"") },
+      { lbl:"稼働日数", val: data.playDays + " 日", cls:"" },
+      { lbl:"打った機種数", val: Object.keys(data.machines).length + " 機種", cls:"" },
+      { lbl:"ベスト月 / ワースト月", val: (bestMonth!==null ? (bestMonth+1)+"月" : "—") + " / " + (worstMonth!==null ? (worstMonth+1)+"月" : "—"), cls:"" },
+    ];
+    cards.forEach(c=>{
+      const el = document.createElement("div");
+      el.className = "stat-card";
+      el.innerHTML = '<div class="lbl">'+c.lbl+'</div><div class="val num '+c.cls+'">'+c.val+'</div>';
+      row.appendChild(el);
+    });
+  }
+
+  function renderMachineRankList(){
+    const data = yearlyDataCache || computeYearlyData(yearlyView);
+    const list = document.getElementById("machineRankList");
+    list.innerHTML = "";
+
+    let entries = Object.keys(data.machines).map(name=>{
+      const m = data.machines[name];
+      const net = m.recover - m.invest;
+      return { name, net, count: m.count, avg: net / m.count };
+    });
+    entries.sort((a,b)=> b.net - a.net);
+    if(yearlyFilter === "plus") entries = entries.filter(e=> e.net > 0);
+    if(yearlyFilter === "minus") entries = entries.filter(e=> e.net < 0);
+
+    if(entries.length === 0){
+      const p = document.createElement("div");
+      p.className = "empty-note";
+      p.textContent = "この年の記録がまだありません";
+      list.appendChild(p);
+      return;
+    }
+
+    entries.forEach((e, idx)=>{
+      const row = document.createElement("div");
+      row.className = "rank-row";
+      row.innerHTML =
+        '<div class="rank-badge">'+(idx+1)+'</div>'+
+        '<div class="rank-info">'+
+          '<div class="rank-name"></div>'+
+          '<div class="rank-sub">'+e.count+'回プレイ</div>'+
+        '</div>'+
+        '<div class="rank-right">'+
+          '<div class="rank-net num"></div>'+
+          '<div class="rank-avg">平均 '+(e.avg>=0?"+":"")+Math.round(e.avg).toLocaleString("ja-JP")+'円/回</div>'+
+        '</div>';
+      row.querySelector(".rank-name").textContent = e.name;
+      const netEl = row.querySelector(".rank-net");
+      netEl.textContent = fmtYen(e.net);
+      netEl.classList.add(e.net>0 ? "pos" : (e.net<0 ? "neg" : ""));
+      list.appendChild(row);
+    });
+  }
+
+  function renderYearlyAll(){
+    renderYearlyStats();
+    renderMachineRankList();
+  }
+
+  document.getElementById("prevYear").addEventListener("click", ()=>{ yearlyView--; renderYearlyAll(); });
+  document.getElementById("nextYear").addEventListener("click", ()=>{ yearlyView++; renderYearlyAll(); });
+  document.getElementById("gotoThisYear").addEventListener("click", ()=>{ yearlyView = new Date().getFullYear(); renderYearlyAll(); });
+
+  document.querySelectorAll("#filterChips .chip").forEach(chip=>{
+    chip.addEventListener("click", ()=>{
+      document.querySelectorAll("#filterChips .chip").forEach(c=>c.classList.remove("active"));
+      chip.classList.add("active");
+      yearlyFilter = chip.dataset.filter;
+      renderMachineRankList();
+    });
+  });
+
+  /* ================= DAY MODAL ================= */
+  function openDayModal(dateStr){
+    activeDate = dateStr;
+    if(!records[dateStr]) records[dateStr] = { memo:"", units:[] };
+    const d = new Date(dateStr);
+    const wk = WEEKDAYS[new Date(dateStr+"T00:00:00").getDay()];
+    document.getElementById("dayDateLabel").textContent = dateStr.replace(/-/g,"/") + "（" + wk + "）";
+    document.getElementById("dayMemo").value = records[dateStr].memo || "";
+    renderUnitsList();
+    updateDayTotal();
+    document.getElementById("dayOverlay").classList.add("show");
+  }
+  function closeDayModal(){
+    document.getElementById("dayOverlay").classList.remove("show");
+    activeDate = null;
+    renderCalendarAll();
+    renderYearlyAll();
+  }
+
+  function renderUnitsList(){
+    const list = document.getElementById("unitsList");
+    list.innerHTML = "";
+    const rec = records[activeDate];
+    if(!rec.units || rec.units.length===0){
+      const p = document.createElement("div");
+      p.style.cssText = "text-align:center;color:var(--text-faint);font-size:12.5px;padding:14px 0 18px 0;";
+      p.textContent = "台がまだ登録されていません";
+      list.appendChild(p);
+    }
+    rec.units.forEach(unit=>{
+      list.appendChild(buildUnitCard(unit));
+    });
+  }
+
+  function getMachineNameHistory(){
+    const stats = {}; // name -> {count, lastUsed}
+    Object.keys(records).forEach(dateStr=>{
+      const rec = records[dateStr];
+      if(!rec.units) return;
+      rec.units.forEach(u=>{
+        const name = u.name && u.name.trim();
+        if(!name) return;
+        if(!stats[name]) stats[name] = { count:0, lastUsed:"" };
+        stats[name].count++;
+        if(dateStr > stats[name].lastUsed) stats[name].lastUsed = dateStr;
+      });
+    });
+    return Object.keys(stats)
+      .map(name=>({ name, count:stats[name].count, lastUsed:stats[name].lastUsed }))
+      .sort((a,b)=> b.count - a.count || (b.lastUsed > a.lastUsed ? 1 : -1));
+  }
+
+  function attachNameAutocomplete(input, wrap, unit){
+    const listEl = document.createElement("div");
+    listEl.className = "suggest-list";
+    wrap.appendChild(listEl);
+
+    function renderList(query){
+      const q = query.trim().toLowerCase();
+      const hist = getMachineNameHistory();
+      let matches = q ? hist.filter(h=> h.name.toLowerCase().includes(q) && h.name !== query) : hist;
+      matches = matches.slice(0, 8);
+      listEl.innerHTML = "";
+      if(matches.length === 0){ listEl.classList.remove("show"); return; }
+      matches.forEach(m=>{
+        const row = document.createElement("div");
+        row.className = "suggest-item";
+        row.innerHTML = '<span class="s-name"></span><span class="s-cnt">'+m.count+'回</span>';
+        row.querySelector(".s-name").textContent = m.name;
+        row.addEventListener("mousedown", (e)=>{
+          e.preventDefault();
+          input.value = m.name;
+          unit.name = m.name;
+          listEl.classList.remove("show");
+          scheduleSave();
+        });
+        listEl.appendChild(row);
+      });
+      listEl.classList.add("show");
+    }
+
+    input.addEventListener("focus", ()=> renderList(input.value));
+    input.addEventListener("input", ()=> renderList(input.value));
+    input.addEventListener("blur", ()=>{ setTimeout(()=> listEl.classList.remove("show"), 150); });
+  }
+
+  function buildUnitCard(unit){
+    const card = document.createElement("div");
+    card.className = "unit-card";
+
+    const top = document.createElement("div");
+    top.className = "unit-top";
+    const nameWrap = document.createElement("div");
+    nameWrap.className = "name-wrap";
+    const nameInput = document.createElement("input");
+    nameInput.type = "text";
+    nameInput.placeholder = "台番号・機種名";
+    nameInput.autocomplete = "off";
+    nameInput.value = unit.name || "";
+    nameInput.addEventListener("input", ()=>{ unit.name = nameInput.value; scheduleSave(); });
+    nameWrap.appendChild(nameInput);
+    attachNameAutocomplete(nameInput, nameWrap, unit);
+    const del = document.createElement("button");
+    del.className = "del-btn"; del.textContent = "🗑";
+    del.addEventListener("click", ()=>{
+      const rec = records[activeDate];
+      rec.units = rec.units.filter(u=>u.id!==unit.id);
+      renderUnitsList(); updateDayTotal(); scheduleSave();
+    });
+    top.appendChild(nameWrap); top.appendChild(del);
+    card.appendChild(top);
+
+    card.appendChild(buildMoneyRow("投資", unit, "investMode", "investVal"));
+    card.appendChild(buildMoneyRow("回収", unit, "recoverMode", "recoverVal"));
+
+    return card;
+  }
+
+  function buildMoneyRow(labelText, unit, modeKey, valKey){
+    const row = document.createElement("div");
+    row.className = "money-row";
+    const lbl = document.createElement("div");
+    lbl.className = "money-label"; lbl.textContent = labelText;
+    row.appendChild(lbl);
+
+    const toggle = document.createElement("div");
+    toggle.className = "mode-toggle";
+    const btnYen = document.createElement("button"); btnYen.textContent = "円";
+    const btnMai = document.createElement("button"); btnMai.textContent = "枚";
+    function refreshToggle(){
+      btnYen.className = unit[modeKey]==="yen" ? "active" : "";
+      btnMai.className = unit[modeKey]==="mai" ? "active" : "";
+    }
+    refreshToggle();
+    btnYen.addEventListener("click", ()=>{
+      if(unit[modeKey]!=="yen"){
+        unit[valKey] = convertValue(unit[modeKey], "yen", unit[valKey]);
+        unit[modeKey] = "yen";
+        refreshToggle(); input.value = unit[valKey] || ""; updateDayTotal(); scheduleSave();
+      }
+    });
+    btnMai.addEventListener("click", ()=>{
+      if(unit[modeKey]!=="mai"){
+        unit[valKey] = convertValue(unit[modeKey], "mai", unit[valKey]);
+        unit[modeKey] = "mai";
+        refreshToggle(); input.value = unit[valKey] || ""; updateDayTotal(); scheduleSave();
+      }
+    });
+    toggle.appendChild(btnYen); toggle.appendChild(btnMai);
+    row.appendChild(toggle);
+
+    const input = document.createElement("input");
+    input.type = "number";
+    input.placeholder = "0";
+    input.value = unit[valKey] || "";
+    input.addEventListener("input", ()=>{
+      unit[valKey] = input.value === "" ? 0 : Number(input.value);
+      updateDayTotal(); scheduleSave();
+    });
+    row.appendChild(input);
+
+    return row;
+  }
+
+  function updateDayTotal(){
+    const net = dayNetYen(activeDate);
+    const el = document.getElementById("dayTotalVal");
+    el.textContent = fmtYen(net);
+    el.className = "val num " + (net>0?"pos":(net<0?"neg":""));
+  }
+
+  function scheduleSave(){
+    const flag = document.getElementById("saveFlag");
+    flag.classList.remove("show");
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(async ()=>{
+      // prune empty days to keep storage tidy
+      if(activeDate && records[activeDate]){
+        const rec = records[activeDate];
+        rec.memo = document.getElementById("dayMemo").value;
+        if((!rec.units || rec.units.length===0) && (!rec.memo || rec.memo.trim()==="")){
+          delete records[activeDate];
+        }
+      }
+      await saveJSON("records", records);
+      flag.classList.add("show");
+      setTimeout(()=>flag.classList.remove("show"), 1400);
+    }, 450);
+  }
+
+  document.getElementById("addUnitBtn").addEventListener("click", ()=>{
+    const rec = records[activeDate];
+    rec.units.push({ id: uid(), name:"", investMode:"yen", investVal:0, recoverMode:"yen", recoverVal:0 });
+    renderUnitsList(); updateDayTotal(); scheduleSave();
+  });
+  document.getElementById("dayMemo").addEventListener("input", scheduleSave);
+  document.getElementById("closeDayModal").addEventListener("click", closeDayModal);
+  document.getElementById("dayOverlay").addEventListener("click", (e)=>{ if(e.target.id==="dayOverlay") closeDayModal(); });
+
+  /* ================= MONTH NAV ================= */
+  document.getElementById("prevMonth").addEventListener("click", ()=>{
+    viewMonth--; if(viewMonth<0){ viewMonth=11; viewYear--; } renderCalendarAll();
+  });
+  document.getElementById("nextMonth").addEventListener("click", ()=>{
+    viewMonth++; if(viewMonth>11){ viewMonth=0; viewYear++; } renderCalendarAll();
+  });
+  document.getElementById("gotoToday").addEventListener("click", ()=>{
+    const t = new Date(); viewYear = t.getFullYear(); viewMonth = t.getMonth(); renderCalendarAll();
+  });
+
+  /* ================= TABS ================= */
+  document.querySelectorAll(".tab-btn").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach(p=>p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("tab-"+btn.dataset.tab).classList.add("active");
+      if(btn.dataset.tab === "yearly") renderYearlyAll();
+    });
+  });
+
+  /* ================= SETTINGS MODAL ================= */
+  document.getElementById("openSettings").addEventListener("click", ()=>{
+    document.getElementById("rateMai").value = settings.mai;
+    document.getElementById("rateYen").value = settings.yen;
+    document.getElementById("settingsOverlay").classList.add("show");
+  });
+  document.getElementById("closeSettingsModal").addEventListener("click", ()=>{
+    document.getElementById("settingsOverlay").classList.remove("show");
+  });
+  document.getElementById("settingsOverlay").addEventListener("click", (e)=>{
+    if(e.target.id==="settingsOverlay") document.getElementById("settingsOverlay").classList.remove("show");
+  });
+  document.getElementById("saveSettingsBtn").addEventListener("click", async ()=>{
+    const mai = Number(document.getElementById("rateMai").value) || 50;
+    const yen = Number(document.getElementById("rateYen").value) || 1000;
+    settings = { mai, yen };
+    await saveJSON("settings", settings);
+    document.getElementById("settingsOverlay").classList.remove("show");
+    renderCalendarAll();
+  });
+
+  /* ================= COUNTER TAB ================= */
+  function computeDiff(){
+    const s = Number(counter.session.start) || 0;
+    const e = Number(counter.session.end) || 0;
+    return Math.max(0, e - s);
+  }
+
+  function renderCounterBar(){
+    document.getElementById("startGame").value = counter.session.start ?? "";
+    document.getElementById("endGame").value = counter.session.end ?? "";
+    document.getElementById("diffGame").textContent = computeDiff().toLocaleString("ja-JP");
+  }
+
+  function fmtProb(count, diff){
+    if(!count || count<=0 || diff<=0) return "—";
+    const x = diff / count;
+    if(x >= 100) return "1/" + x.toFixed(0);
+    return "1/" + x.toFixed(1);
+  }
+
+  function renderRoles(){
+    const grid = document.getElementById("rolesGrid");
+    grid.innerHTML = "";
+    const diff = computeDiff();
+
+    counter.roles.forEach(role=>{
+      const count = counter.session.counts[role.id] || 0;
+      const isDec = !!counter.decrement[role.id];
+
+      const card = document.createElement("div");
+      card.className = "role-card";
+      card.style.setProperty("--role-color", role.color);
+
+      const head = document.createElement("div");
+      head.className = "role-head";
+      const nameEl = document.createElement("div");
+      nameEl.className = "role-name";
+      nameEl.innerHTML = '<span class="dot"></span><span></span>';
+      nameEl.querySelector("span:last-child").textContent = role.name;
+      const actions = document.createElement("div");
+      actions.className = "role-actions";
+      const probTag = document.createElement("div");
+      probTag.className = "prob-tag num";
+      probTag.textContent = fmtProb(count, diff);
+      const del = document.createElement("button");
+      del.className = "del-btn"; del.textContent = "✕";
+      del.addEventListener("click", async ()=>{
+        if(!confirm(role.name + " を削除しますか？")) return;
+        counter.roles = counter.roles.filter(r=>r.id!==role.id);
+        delete counter.session.counts[role.id];
+        delete counter.decrement[role.id];
+        await saveJSON("counter", counter);
+        renderRoles();
+      });
+      actions.appendChild(probTag); actions.appendChild(del);
+      head.appendChild(nameEl); head.appendChild(actions);
+      card.appendChild(head);
+
+      const lcd = document.createElement("div");
+      lcd.className = "lcd-display" + (isDec ? " dec-mode" : "");
+      lcd.innerHTML = '<div class="lcd-num num">'+count+'</div><div class="lcd-caption">TAP TO COUNT</div>';
+      lcd.addEventListener("click", async ()=>{
+        const cur = counter.session.counts[role.id] || 0;
+        if(isDec){
+          counter.session.counts[role.id] = Math.max(0, cur - 1);
+        }else{
+          counter.session.counts[role.id] = cur + 1;
+        }
+        await saveJSON("counter", counter);
+        renderRoles();
+      });
+      card.appendChild(lcd);
+
+      const foot = document.createElement("div");
+      foot.className = "role-foot";
+      const decLabel = document.createElement("label");
+      decLabel.className = "dec-toggle";
+      const decCb = document.createElement("input");
+      decCb.type = "checkbox"; decCb.checked = isDec;
+      decCb.addEventListener("change", async ()=>{
+        counter.decrement[role.id] = decCb.checked;
+        await saveJSON("counter", counter);
+        renderRoles();
+      });
+      decLabel.appendChild(decCb);
+      decLabel.appendChild(document.createTextNode("減算モード"));
+      foot.appendChild(decLabel);
+      card.appendChild(foot);
+
+      grid.appendChild(card);
+    });
+
+    const addCard = document.createElement("div");
+    addCard.className = "add-role-card";
+    addCard.innerHTML = '<div class="plus">＋</div><div>子役を追加</div>';
+    addCard.addEventListener("click", openRoleModal);
+    grid.appendChild(addCard);
+  }
+
+  document.getElementById("startGame").addEventListener("input", async (e)=>{
+    counter.session.start = e.target.value;
+    document.getElementById("diffGame").textContent = computeDiff().toLocaleString("ja-JP");
+    renderRoles();
+    await saveJSON("counter", counter);
+  });
+  document.getElementById("endGame").addEventListener("input", async (e)=>{
+    counter.session.end = e.target.value;
+    document.getElementById("diffGame").textContent = computeDiff().toLocaleString("ja-JP");
+    renderRoles();
+    await saveJSON("counter", counter);
+  });
+
+  document.getElementById("resetCounts").addEventListener("click", async ()=>{
+    if(!confirm("すべてのカウントを0にリセットしますか？")) return;
+    Object.keys(counter.session.counts).forEach(k=> counter.session.counts[k] = 0);
+    await saveJSON("counter", counter);
+    renderRoles();
+  });
+  document.getElementById("resetSession").addEventListener("click", async ()=>{
+    if(!confirm("開始/確認ゲーム数とすべてのカウントをリセットして新しいセッションを開始しますか？")) return;
+    counter.session.start = "";
+    counter.session.end = "";
+    Object.keys(counter.session.counts).forEach(k=> counter.session.counts[k] = 0);
+    await saveJSON("counter", counter);
+    renderCounterBar();
+    renderRoles();
+  });
+
+  /* ---- add role modal ---- */
+  let pickedColor = PALETTE[0];
+  function openRoleModal(){
+    document.getElementById("roleNameInput").value = "";
+    pickedColor = PALETTE[counter.roles.length % PALETTE.length];
+    const row = document.getElementById("swatchRow");
+    row.innerHTML = "";
+    PALETTE.forEach(c=>{
+      const sw = document.createElement("div");
+      sw.className = "swatch" + (c===pickedColor ? " selected" : "");
+      sw.style.background = c;
+      sw.addEventListener("click", ()=>{
+        pickedColor = c;
+        row.querySelectorAll(".swatch").forEach(s=>s.classList.remove("selected"));
+        sw.classList.add("selected");
+      });
+      row.appendChild(sw);
+    });
+    document.getElementById("roleOverlay").classList.add("show");
+    setTimeout(()=>document.getElementById("roleNameInput").focus(), 50);
+  }
+  document.getElementById("closeRoleModal").addEventListener("click", ()=>{
+    document.getElementById("roleOverlay").classList.remove("show");
+  });
+  document.getElementById("roleOverlay").addEventListener("click", (e)=>{
+    if(e.target.id==="roleOverlay") document.getElementById("roleOverlay").classList.remove("show");
+  });
+  document.getElementById("confirmAddRole").addEventListener("click", async ()=>{
+    const name = document.getElementById("roleNameInput").value.trim();
+    if(!name){ alert("名前を入力してください"); return; }
+    const id = uid();
+    counter.roles.push({ id, name, color: pickedColor });
+    counter.session.counts[id] = 0;
+    counter.decrement[id] = false;
+    await saveJSON("counter", counter);
+    document.getElementById("roleOverlay").classList.remove("show");
+    renderRoles();
+  });
+
+  /* ================= INIT ================= */
+  async function init(){
+    const t = new Date();
+    viewYear = t.getFullYear(); viewMonth = t.getMonth();
+    yearlyView = t.getFullYear();
+
+    settings = await loadJSON("settings", { mai:50, yen:1000 });
+    records = await loadJSON("records", {});
+    counter = await loadJSON("counter", { roles:[], decrement:{}, session:{start:"",end:"",counts:{}} });
+    if(!counter.session) counter.session = {start:"",end:"",counts:{}};
+    if(!counter.decrement) counter.decrement = {};
+    if(!counter.roles) counter.roles = [];
+
+    renderCalHead();
+    renderCalendarAll();
+    renderYearlyAll();
+    renderCounterBar();
+    renderRoles();
+  }
+  init();
+})();
+</script>
+</body>
+</html>
